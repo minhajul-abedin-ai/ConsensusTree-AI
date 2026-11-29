@@ -1,4 +1,8 @@
 import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -80,6 +84,24 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.convert(data)
 
+
+    def test_cli_round_trip_and_invalid_input(self):
+        # Synthetic producer-shaped JSON; no provider calls or measured results.
+        with tempfile.TemporaryDirectory() as directory:
+            input_path = Path(directory) / "production.json"
+            output_path = Path(directory) / "paired.json"
+            input_path.write_text(json.dumps(sample()), encoding="utf-8")
+            command = [sys.executable, str(Path(__file__).with_name("production_pairs_manifest.py")),
+                       str(input_path), str(output_path)]
+            run = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(0, run.returncode, run.stderr)
+            self.assertEqual(module.convert(sample()), json.loads(output_path.read_text(encoding="utf-8")))
+            output_path.unlink()
+            input_path.write_text(json.dumps(sample(completion="partial")), encoding="utf-8")
+            run = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(1, run.returncode)
+            self.assertIn("council execution not complete", run.stderr)
+            self.assertFalse(output_path.exists())
 
 if __name__ == "__main__":
     unittest.main()
