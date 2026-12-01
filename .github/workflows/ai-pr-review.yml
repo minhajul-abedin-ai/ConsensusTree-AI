@@ -22,7 +22,7 @@ jobs:
     steps:
       # Checkout TRUSTED BASE source. pull_request_target reads workflow config
       # from the default branch; the PR head is never checked out or executed.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
@@ -37,7 +37,7 @@ jobs:
           fi
           git -c protocol.file.allow=never fetch --no-tags origin "$PR_HEAD_SHA"
           git cat-file -e "$PR_HEAD_SHA^{commit}"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install trusted base implementation
