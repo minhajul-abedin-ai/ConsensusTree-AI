@@ -16,12 +16,14 @@ jobs:
       - uses: actions/dependency-review-action@v4
   dependency-review-capability-notice:
     name: Dependency review availability notice
-    if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW_ENABLED != 'true'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW_ENABLED != 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Explain unavailable dependency review
         run: |
-          echo "::warning title=Dependency review NOT performed::GitHub Dependency Graph/review is not confirmed available. Enable Dependency Graph in repository security settings, then set DEPENDENCY_REVIEW_ENABLED=true as a GitHub Actions repository variable to activate dependency-review. Static tests and CodeQL are separate checks."
+          echo "::warning title=Dependency review NOT performed::Dependency review runs only on pull_request events when DEPENDENCY_REVIEW_ENABLED=true and the repository supports it. Manual workflow_dispatch runs never execute dependency review. Static tests and CodeQL are separate checks."
+          echo "### Dependency review not performed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Dependency review requires a pull_request event, supported Dependency Graph, and repository variable DEPENDENCY_REVIEW_ENABLED=true. Manual workflow_dispatch runs cannot execute it." >> "$GITHUB_STEP_SUMMARY"
   static-checks:
     runs-on: ubuntu-latest
     steps:
