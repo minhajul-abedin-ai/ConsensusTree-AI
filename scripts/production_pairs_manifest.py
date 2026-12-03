@@ -4,7 +4,9 @@ No model execution, provider calls, accuracy scoring or content-hash verificatio
 """
 import argparse
 import json
+import os
 import re
+import tempfile
 from pathlib import Path
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -49,7 +51,21 @@ def main():
     args = parser.parse_args()
     try:
         converted = convert(json.loads(args.input.read_text(encoding="utf-8")))
-        args.output.write_text(json.dumps(converted, indent=2) + "\n", encoding="utf-8")
+        # Write beside the destination so os.replace is atomic on the same filesystem.
+        # A failed conversion or interrupted write must not truncate an old manifest.
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=args.output.parent,
+                prefix=f".{args.output.name}.", suffix=".tmp", delete=False,
+            ) as handle:
+                temporary = Path(handle.name)
+                handle.write(json.dumps(converted, indent=2) + "\\n")
+            os.replace(temporary, args.output)
+            temporary = None
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
     except (ValueError, OSError, UnicodeError, json.JSONDecodeError) as exc:
         parser.exit(1, f"conversion failed: {exc}\n")
     print(f"Saved: {args.output}")
