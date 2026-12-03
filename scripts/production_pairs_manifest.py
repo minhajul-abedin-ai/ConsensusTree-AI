@@ -60,7 +60,7 @@ def main():
                 prefix=f".{args.output.name}.", suffix=".tmp", delete=False,
             ) as handle:
                 temporary = Path(handle.name)
-                handle.write(json.dumps(converted, indent=2) + "\\n")
+                handle.write(json.dumps(converted, indent=2) + "\n")
             os.replace(temporary, args.output)
             temporary = None
         finally:
