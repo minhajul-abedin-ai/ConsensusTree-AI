@@ -23,6 +23,8 @@ jobs:
         run: python -m compileall -q src tests
       - name: Unit tests (no API keys needed)
         run: python -m unittest discover -s tests -v
+      - name: Script unit tests (no API keys needed)
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Offline smoke test
         run: |
           consensustree doctor
